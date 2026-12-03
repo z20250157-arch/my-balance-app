@@ -1,4 +1,14 @@
 
+
+
+
+
+
+
+
+
+
+
 <!DOCTYPE html>
 <html lang="ja">
 <head>
@@ -7,7 +17,7 @@
 <meta name="theme-color" content="#526d9d">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-<title>MY BALANCE</title>
+<title>HapiMo</title>
 <style>
 * { box-sizing: border-box; }
 body {
@@ -138,6 +148,17 @@ button.delete {
 .analysis-fill { height:100%; background:#819ac1; }
 .tip { background:#f3f5f9; border-left:4px solid #819ac1; padding:13px; border-radius:8px; margin:10px 0; }
 .small-button { padding:7px 10px !important; font-size:12px; }
+
+.brand-sub { margin-top:8px; }
+.quick-state { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0; }
+.quick-state button { flex:1 1 135px; border:1px solid #dfe2e8; background:#f7f8fb; color:#48536a; border-radius:12px; padding:12px; cursor:pointer; }
+.goal-card { border-left:4px solid #819ac1; }
+.goal-card.done { opacity:.68; }
+.goal-meta { color:#9299a5; font-size:12px; margin-top:6px; }
+.goal-child { margin-left:18px; border-left:2px solid #dfe4ee; padding-left:10px; }
+.pill { display:inline-block; border-radius:20px; padding:4px 9px; background:#edf0f5; color:#526d9d; font-size:11px; margin-right:5px; }
+.output-box { background:#f3f5f9; border-radius:12px; padding:14px; margin-top:12px; white-space:pre-wrap; line-height:1.7; }
+
 @media(max-width:450px) {
   .grid { grid-template-columns: 1fr; }
 }
@@ -146,12 +167,14 @@ button.delete {
 <body>
 
 <header>
-  <h1>MY BALANCE</h1>
-  <p>自分に合った生活のバランスをつくる。</p>
+  <h1>HapiMo</h1>
+  <p>自分に合ったモードを見つけて、毎日をもっと楽しく。</p>
 </header>
 
 <nav>
   <button class="active" onclick="show('home',this)">ホーム</button>
+  <button onclick="show('goals',this)">目標</button>
+  <button onclick="show('support',this)">相談・リフレッシュ</button>
   <button onclick="show('record',this)">記録</button>
   <button onclick="show('ideas',this)">アイデア</button>
   <button onclick="show('style',this)">MY STYLE</button>
@@ -180,6 +203,22 @@ button.delete {
     </div>
   </div>
   <div class="panel">
+    <h3>今日はどんな感じ？</h3>
+    <p class="muted">今の状態に近いものを選ぶだけ。入力は毎日しなくても大丈夫。</p>
+    <div class="quick-state">
+      <button onclick="quickSupport('疲れている')">😴 疲れている</button>
+      <button onclick="quickSupport('時間がない')">⏰ 時間がない</button>
+      <button onclick="quickSupport('集中できない')">🌿 集中できない</button>
+      <button onclick="quickSupport('余裕がある')">☀️ 余裕がある</button>
+    </div>
+    <div id="homeSupport" class="output-box">状態を選ぶと、負担の少ない過ごし方を提案します。</div>
+  </div>
+  <div class="panel">
+    <h3>今日につながる目標</h3>
+    <div id="homeGoals" class="muted">目標を登録すると、ここに表示されます。</div>
+    <button class="secondary" onclick="showTab('goals')">目標を見る</button>
+  </div>
+  <div class="panel">
     <h3>今日の記録</h3>
     <div id="todayList"></div>
   </div>
@@ -189,6 +228,39 @@ button.delete {
     <textarea id="dailyNote" placeholder="今日楽しかったこと、気づいたことなど" oninput="saveNote(false)"></textarea>
     <p class="muted" id="noteStatus" aria-live="polite">入力すると自動保存されます。</p>
     <button class="action" onclick="saveNote(true)">保存する</button>
+  </div>
+</section>
+
+<!-- GOALS -->
+<section id="goals" class="hidden">
+  <div class="panel">
+    <h2>目標をつなげる</h2>
+    <p class="muted">大きな目標を小さな行動につなげます。途中で変更・休止しても大丈夫。</p>
+    <label>目標の期間</label>
+    <select id="goalLevel">
+      <option value="長期">長期目標（半年〜1年）</option>
+      <option value="中期">中期目標（1〜3か月）</option>
+      <option value="短期">短期目標（今週・今日）</option>
+    </select>
+    <label>目標</label>
+    <input id="goalTitle" placeholder="例：勉強と部活と趣味を両立する">
+    <label>いつまで？（任意）</label>
+    <input id="goalDue" type="date">
+    <label>どの目標につながる？（任意）</label>
+    <select id="goalParent"><option value="">関連付けない</option></select>
+    <label>小さなメモ（任意）</label>
+    <textarea id="goalNote" placeholder="例：まずは週2回、自習室を使う"></textarea>
+    <button class="action" onclick="addGoal()">目標を保存</button>
+  </div>
+  <div class="panel">
+    <h3>登録した目標</h3>
+    <p class="muted">長期 → 中期 → 短期の順に表示します。</p>
+    <div id="goalList"></div>
+  </div>
+  <div class="panel">
+    <h3>今日できそうな小さな一歩</h3>
+    <p class="muted">短期目標から、今日やることをひとつ選べます。できない日は変更してOK。</p>
+    <div id="goalStep"></div>
   </div>
 </section>
 
@@ -232,6 +304,36 @@ button.delete {
     <input id="newCategory" placeholder="例：野球観戦、睡眠">
     <button class="secondary" onclick="addCategory()">項目を追加</button>
     <div id="categoryList"></div>
+  </div>
+</section>
+
+<!-- SUPPORT -->
+<section id="support" class="hidden">
+  <div class="panel">
+    <h2>相談・今日の過ごし方</h2>
+    <p class="muted">今はAI接続前の試作版です。入力内容に合わせた基本的な提案を表示します。</p>
+    <label>今の状態</label>
+    <select id="supportState">
+      <option value="疲れている">疲れている・回復したい</option>
+      <option value="時間がない">時間がない・やることが多い</option>
+      <option value="集中できない">集中できない・始められない</option>
+      <option value="余裕がある">少し余裕がある</option>
+    </select>
+    <label>今気になっていること（任意）</label>
+    <textarea id="supportText" placeholder="例：部活のあと疲れて勉強を始められない"></textarea>
+    <button class="action" onclick="makeSupportPlan()">提案を見る</button>
+    <div id="supportOutput" class="output-box">状態を選んで「提案を見る」を押してください。</div>
+  </div>
+  <div class="panel">
+    <h3>五感でリフレッシュ</h3>
+    <p class="muted">気分に合いそうなものをひとつ選ぶだけ。合わなければ別の方法でOK。</p>
+    <div id="senseIdeas"></div>
+  </div>
+  <div class="panel">
+    <h3>今日のゆるい計画</h3>
+    <p class="muted">目標と今の状態をもとに、無理のない順番を考えるための下書きです。</p>
+    <button class="secondary" onclick="makeDailyPlan()">今日の計画案をつくる</button>
+    <div id="dailyPlan" class="output-box">計画を作ると、ここに表示されます。</div>
   </div>
 </section>
 
@@ -302,7 +404,7 @@ button.delete {
   </div>
   <div class="panel">
     <h3>他の人のスタイルを取り込む</h3>
-    <p class="muted">友達から受け取ったMY BALANCE共有ファイル（.json）を選びます。</p>
+    <p class="muted">友達から受け取ったHapiMo共有ファイル（.json）を選びます。</p>
     <input id="importFile" type="file" accept=".json,application/json">
     <button class="action" onclick="importLifestyle()">自分のアプリに取り込む</button>
     <p class="muted">取り込んだ内容は自分のデータに追加されます。気に入った部分だけ使い、必要に応じて自分向けに変更してください。</p>
@@ -317,10 +419,10 @@ button.delete {
   </div>
   <div class="panel">
     <h3>スマホにアプリとして追加する</h3>
-    <p>MY BALANCEはPWAに対応できます。公開用サイトに置くと、スマホのホーム画面に追加してアプリのように起動できます。</p>
+    <p>HapiMoはPWAに対応しています。公開用サイトに置くと、スマホのホーム画面に追加してアプリのように起動できます。</p>
     <p class="muted">現在のファイルをスマホに送るだけでは、ホーム画面へのインストールや端末間のデータ同期はできません。公開用サイト（HTTPS）が必要です。</p>
-    <div class="item"><b>iPhone（Safari）</b><p>公開したMY BALANCEを開く → 共有ボタン →「ホーム画面に追加」</p></div>
-    <div class="item"><b>Android（Chrome）</b><p>公開したMY BALANCEを開く → 右上のメニュー →「アプリをインストール」または「ホーム画面に追加」</p></div>
+    <div class="item"><b>iPhone（Safari）</b><p>公開したHapiMoを開く → 共有ボタン →「ホーム画面に追加」</p></div>
+    <div class="item"><b>Android（Chrome）</b><p>公開したHapiMoを開く → 右上のメニュー →「アプリをインストール」または「ホーム画面に追加」</p></div>
   </div>
 </section>
 
@@ -447,6 +549,7 @@ let styles = load("mb_styles", []);
 let patterns = load("mb_patterns", []);
 let combos = load("mb_combos", []);
 let trials = load("mb_trials", []);
+let goals = load("hm_goals", []);
 let analysisPeriod = 7;
 
 function save() {
@@ -457,6 +560,7 @@ function save() {
   localStorage.setItem("mb_patterns",JSON.stringify(patterns));
   localStorage.setItem("mb_combos",JSON.stringify(combos));
   localStorage.setItem("mb_trials",JSON.stringify(trials));
+  localStorage.setItem("hm_goals",JSON.stringify(goals));
 }
 
 function today() {
@@ -714,6 +818,115 @@ function updateSuggestions() {
     : '<p class="muted">今の記録からは特定の提案はありません。記録を続けると、ここに試せそうな工夫が表示されます。</p>';
 }
 
+
+function addGoal() {
+  const level = document.getElementById("goalLevel").value;
+  const title = document.getElementById("goalTitle").value.trim();
+  const due = document.getElementById("goalDue").value;
+  const parentId = document.getElementById("goalParent").value;
+  const note = document.getElementById("goalNote").value.trim();
+  if (!title) { alert("目標を入力してください。"); return; }
+  goals.push({id:`goal-${Date.now()}-${Math.random().toString(36).slice(2,6)}`, level, title, due, parentId, note, done:false});
+  document.getElementById("goalTitle").value = "";
+  document.getElementById("goalDue").value = "";
+  document.getElementById("goalParent").value = "";
+  document.getElementById("goalNote").value = "";
+  save(); render();
+}
+function renderGoals() {
+  const parent = document.getElementById("goalParent");
+  if (!parent) return;
+  const current = parent.value;
+  parent.innerHTML = '<option value="">関連付けない</option>' + goals
+    .filter(g => !g.done)
+    .map(g => `<option value="${escapeHTML(g.id)}">${escapeHTML(g.level)}：${escapeHTML(g.title)}</option>`).join("");
+  if (goals.some(g => g.id === current)) parent.value = current;
+  const order = { "長期":0, "中期":1, "短期":2 };
+  const sorted = goals.slice().sort((a,b) => order[a.level]-order[b.level]);
+  const list = document.getElementById("goalList");
+  list.innerHTML = sorted.length ? sorted.map(g => {
+    const linked = goals.find(x => x.id === g.parentId);
+    return `<div class="item goal-card ${g.done ? "done" : ""}">
+      <div class="row"><div><span class="pill">${escapeHTML(g.level)}目標</span><b>${escapeHTML(g.title)}</b></div>
+      <button class="secondary small-button" onclick="toggleGoal('${g.id}')">${g.done ? "未達成に戻す" : "達成"}</button></div>
+      ${g.due ? `<div class="goal-meta">期限：${escapeHTML(g.due)}</div>` : ""}
+      ${linked ? `<div class="goal-meta">つながる目標：${escapeHTML(linked.title)}</div>` : ""}
+      ${g.note ? `<p>${escapeHTML(g.note)}</p>` : ""}
+      <button class="delete small-button" onclick="deleteGoal('${g.id}')">削除</button>
+    </div>`;
+  }).join("") : '<p class="muted">まだ目標がありません。まずは大まかな目標をひとつ登録してみましょう。</p>';
+  const steps = goals.filter(g => g.level === "短期" && !g.done);
+  const step = document.getElementById("goalStep");
+  step.innerHTML = steps.length
+    ? steps.slice(0,3).map(g => `<div class="item"><b>${escapeHTML(g.title)}</b>${g.note ? `<p>${escapeHTML(g.note)}</p>` : ""}</div>`).join("")
+    : '<p class="muted">未完了の短期目標はありません。必要なら新しく追加できます。</p>';
+}
+function renderHomeGoals() {
+  const box = document.getElementById("homeGoals");
+  if (!box) return;
+  const next = goals.filter(g => g.level === "短期" && !g.done).slice(0,2);
+  box.innerHTML = next.length ? next.map(g => `<div class="item">${escapeHTML(g.title)}</div>`).join("") : "短期目標はまだありません。目標ページから登録できます。";
+}
+function toggleGoal(id) {
+  const g = goals.find(x => x.id === id);
+  if (!g) return;
+  g.done = !g.done; save(); render();
+}
+function deleteGoal(id) {
+  if (!confirm("この目標を削除しますか？関連付けている目標とのつながりも解除されます。")) return;
+  goals = goals.filter(g => g.id !== id);
+  goals.forEach(g => { if (g.parentId === id) g.parentId = ""; });
+  save(); render();
+}
+function quickSupport(state) {
+  const tips = {
+    "疲れている":"今日は回復を優先してよさそう。やることをひとつに絞るか、短い休憩を先に入れてみよう。音楽を聴く、温かい飲み物を飲む、静かな場所で過ごすなど、負担の少ない方法で十分。",
+    "時間がない":"全部を完璧にしようとせず、今日必要なことをひとつ選ぼう。移動時間にできる小さなことを使うか、明日でもよいことを後ろに回す方法もある。",
+    "集中できない":"最初から長時間やろうとせず、5〜10分だけ始める形にしてみよう。場所を変える、机の上を少し片付ける、好きな音を流すなど、始めるきっかけをひとつ作る。",
+    "余裕がある":"余裕がある日は、好きなことを楽しむ時間も確保しよう。少し先の目標に向けて小さな準備をするのもよい。"
+  };
+  document.getElementById("homeSupport").textContent = tips[state] || "";
+  const select = document.getElementById("supportState");
+  if (select) select.value = state;
+}
+function makeSupportPlan() {
+  const state = document.getElementById("supportState").value;
+  const note = document.getElementById("supportText").value.trim();
+  const tips = {
+    "疲れている":"1. まず5〜15分、何もしない休憩を入れる\\n2. 今日どうしても必要なことをひとつだけ選ぶ\\n3. 余力が残ったら短い作業を追加する",
+    "時間がない":"1. 今日中に必要なことをひとつ選ぶ\\n2. 10〜20分でできる大きさに分ける\\n3. 優先度の低いことは別の日に移す",
+    "集中できない":"1. 机や場所を少し変える\\n2. 5分だけ取り組む\\n3. できたら続けるか、短い休憩を選ぶ",
+    "余裕がある":"1. 短期目標から小さな一歩を選ぶ\\n2. 好きなことの時間も予定に入れる\\n3. 明日の負担が減る準備をひとつする"
+  };
+  document.getElementById("supportOutput").textContent =
+    `今の状態：${state}\\n${note ? "気になっていること："+note+"\\n" : ""}\\n提案\\n${tips[state]}\\n\\nこれはAI接続前の簡易提案です。合わない場合は無視して、自分に合う方法を選んでください。`;
+}
+function renderSenseIdeas() {
+  const box = document.getElementById("senseIdeas");
+  if (!box) return;
+  const ideas = [
+    ["聴覚","好きな音楽や自然音を数分聴く"],
+    ["味覚","水分をとる、温かい飲み物や好きな軽食を楽しむ"],
+    ["視覚","窓の外や自然の写真を眺めて画面から目を離す"],
+    ["触覚","柔らかいタオルやブランケットに触れる"],
+    ["嗅覚","好きなお茶や花など、心地よい香りを楽しむ"]
+  ];
+  box.innerHTML = ideas.map(([sense,idea]) => `<div class="item"><span class="pill">${sense}</span>${idea}</div>`).join("");
+}
+function makeDailyPlan() {
+  const pending = goals.filter(g => g.level === "短期" && !g.done).slice(0,2);
+  const state = document.getElementById("supportState")?.value || "通常";
+  let text = "今日のゆるい計画案\\n";
+  if (state === "疲れている") text += "① 先に短い休憩をとる\\n② 必要なことをひとつだけ進める\\n③ 余力がなければ早めに休む";
+  else if (state === "時間がない") text += "① 今日必須のことをひとつ選ぶ\\n② 10〜20分の小さな単位で取り組む\\n③ 残りは別の日に回す";
+  else if (state === "集中できない") text += "① 取りかかる準備をする\\n② 5分だけ始める\\n③ 続けるか休憩するか決める";
+  else text += "① 今日の予定を確認する\\n② 短期目標をひとつ進める\\n③ 趣味や休息の時間も確保する";
+  if (pending.length) text += "\\n\\n短期目標の候補：\\n" + pending.map(g => "・"+g.title).join("\\n");
+  else text += "\\n\\n短期目標はまだ登録されていません。";
+  text += "\\n\\n時間は固定せず、学校や部活の予定に合わせて調整してください。";
+  document.getElementById("dailyPlan").textContent = text;
+}
+
 function addPattern() {
   const name = document.getElementById("patternName").value.trim();
   const text = document.getElementById("patternText").value.trim();
@@ -875,7 +1088,7 @@ function removeStyle(i) {
 }
 
 function exportBackup() {
-  const keys = ["mb_categories","mb_records","mb_ideas","mb_styles","mb_patterns","mb_combos","mb_trials","mb_notes"];
+  const keys = ["mb_categories","mb_records","mb_ideas","mb_styles","mb_patterns","mb_combos","mb_trials","mb_notes","hm_goals"];
   const data = {};
   keys.forEach(key => data[key] = load(key, key === "mb_notes" ? {} : []));
   const blob = new Blob([JSON.stringify({format:"MY_BALANCE_BACKUP",version:1,data},null,2)],{type:"application/json"});
@@ -893,10 +1106,10 @@ function importBackup() {
       const backup = JSON.parse(reader.result);
       if (!backup || backup.format !== "MY_BALANCE_BACKUP" || backup.version !== 1 || !backup.data) throw new Error("invalid");
       if (!confirm("この端末のMY BALANCEデータを、バックアップの内容で置き換えます。今のデータは上書きされます。先に必要なバックアップを保存しましたか？")) return;
-      const keys = ["mb_categories","mb_records","mb_ideas","mb_styles","mb_patterns","mb_combos","mb_trials","mb_notes"];
+      const keys = ["mb_categories","mb_records","mb_ideas","mb_styles","mb_patterns","mb_combos","mb_trials","mb_notes","hm_goals"];
       keys.forEach(key => { if (Object.prototype.hasOwnProperty.call(backup.data,key)) localStorage.setItem(key,JSON.stringify(backup.data[key])); });
       categories=load("mb_categories",defaults); records=load("mb_records",[]); ideas=load("mb_ideas",[]);
-      styles=load("mb_styles",[]); patterns=load("mb_patterns",[]); combos=load("mb_combos",[]); trials=load("mb_trials",[]);
+      styles=load("mb_styles",[]); patterns=load("mb_patterns",[]); combos=load("mb_combos",[]); trials=load("mb_trials",[]); goals=load("hm_goals",[]);
       document.getElementById("backupFile").value=""; render();
       alert("バックアップから復元しました。");
     } catch(e) { alert("バックアップを読み込めませんでした。正しいファイルか確認してください。"); }
@@ -989,3 +1202,9 @@ if ("serviceWorker" in navigator && (location.protocol === "https:" || location.
 </script>
 </body>
 </html>
+Draggable item chatgpt:conversation:6b07c83d-a400-83ee-890f-259d024301ad was dropped over droppable area sidebar-thread-container:chats
+
+
+
+
+Still generating

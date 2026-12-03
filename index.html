@@ -1,0 +1,991 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#526d9d">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<title>MY BALANCE</title>
+<style>
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: sans-serif;
+  background: #f5f6f8;
+  color: #303746;
+}
+header {
+  background: white;
+  padding: 22px;
+  text-align: center;
+  border-bottom: 1px solid #eee;
+}
+header h1 { margin: 0; letter-spacing: 2px; }
+header p { color: #89909c; font-size: 13px; }
+nav {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  padding: 12px 5px;
+  background: white;
+  flex-wrap: wrap;
+}
+nav button {
+  border: 0;
+  background: #f0f1f5;
+  padding: 10px 13px;
+  border-radius: 20px;
+  cursor: pointer;
+}
+nav button.active {
+  background: #526d9d;
+  color: white;
+}
+main {
+  max-width: 750px;
+  margin: 25px auto;
+  padding: 0 16px;
+}
+.panel {
+  background: white;
+  padding: 22px;
+  border-radius: 16px;
+  margin-bottom: 17px;
+}
+h2 { font-size: 20px; }
+h3 { font-size: 16px; }
+.muted { color: #9299a5; font-size: 13px; }
+input, select, textarea {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #dfe2e8;
+  border-radius: 9px;
+  margin: 7px 0 15px;
+  font: inherit;
+}
+textarea { min-height: 65px; }
+label { font-size: 13px; font-weight: bold; }
+button.action {
+  background: #526d9d;
+  color: white;
+  border: 0;
+  padding: 12px 18px;
+  border-radius: 9px;
+  cursor: pointer;
+}
+button.secondary {
+  background: #edf0f5;
+  color: #48536a;
+  border: 0;
+  padding: 9px 13px;
+  border-radius: 9px;
+  cursor: pointer;
+}
+button.delete {
+  color: #b34c4c;
+  background: #fff0f0;
+  border: 0;
+  padding: 7px 10px;
+  border-radius: 7px;
+  cursor: pointer;
+}
+.item {
+  padding: 13px;
+  background: #f6f7fa;
+  border-radius: 10px;
+  margin: 9px 0;
+}
+.row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2,1fr);
+  gap: 12px;
+}
+.stat {
+  background: #f3f5f9;
+  padding: 17px;
+  border-radius: 12px;
+}
+.stat strong { font-size: 25px; }
+.bar {
+  height: 9px;
+  background: #e9ecf2;
+  border-radius: 10px;
+  overflow: hidden;
+  margin-top: 8px;
+}
+.fill {
+  height: 100%;
+  background: #819ac1;
+}
+.hidden { display: none; }
+.quick-times { display:flex; gap:8px; flex-wrap:wrap; margin:-5px 0 12px; }
+.quick-times button, .period-tabs button {
+  border:1px solid #dfe2e8; background:#f6f7fa; color:#48536a;
+  border-radius:9px; padding:9px 13px; cursor:pointer;
+}
+.period-tabs { display:flex; gap:8px; flex-wrap:wrap; margin:12px 0; }
+.period-tabs button.active { background:#526d9d; color:white; border-color:#526d9d; }
+.analysis-row { margin:12px 0; }
+.analysis-track { height:10px; background:#e9ecf2; border-radius:10px; overflow:hidden; margin-top:6px; }
+.analysis-fill { height:100%; background:#819ac1; }
+.tip { background:#f3f5f9; border-left:4px solid #819ac1; padding:13px; border-radius:8px; margin:10px 0; }
+.small-button { padding:7px 10px !important; font-size:12px; }
+@media(max-width:450px) {
+  .grid { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>MY BALANCE</h1>
+  <p>自分に合った生活のバランスをつくる。</p>
+</header>
+
+<nav>
+  <button class="active" onclick="show('home',this)">ホーム</button>
+  <button onclick="show('record',this)">記録</button>
+  <button onclick="show('ideas',this)">アイデア</button>
+  <button onclick="show('style',this)">MY STYLE</button>
+  <button onclick="show('share',this)">共有・参考</button>
+  <button onclick="show('experiments',this)">お試し</button>
+  <button onclick="show('review',this)">振り返り</button>
+</nav>
+
+<main>
+
+<!-- HOME -->
+<section id="home">
+  <div class="panel">
+    <h2>今日の生活</h2>
+    <p class="muted" id="today"></p>
+    <p>自分にとって満足できる一日にしよう。</p>
+    <div class="grid">
+      <div class="stat">
+        <div class="muted">今日の記録数</div>
+        <strong id="count">0</strong>
+      </div>
+      <div class="stat">
+        <div class="muted">今日の合計時間</div>
+        <strong id="total">0分</strong>
+      </div>
+    </div>
+  </div>
+  <div class="panel">
+    <h3>今日の記録</h3>
+    <div id="todayList"></div>
+  </div>
+  <div class="panel">
+    <h3>今日のひとこと</h3>
+    <p class="muted">今日の生活を振り返ってみよう。</p>
+    <textarea id="dailyNote" placeholder="今日楽しかったこと、気づいたことなど" oninput="saveNote(false)"></textarea>
+    <p class="muted" id="noteStatus" aria-live="polite">入力すると自動保存されます。</p>
+    <button class="action" onclick="saveNote(true)">保存する</button>
+  </div>
+</section>
+
+<!-- RECORD -->
+<section id="record" class="hidden">
+  <div class="panel">
+    <h2>生活を記録する</h2>
+    <label>何をした？</label>
+    <select id="category"></select>
+    <label>かかった時間（分）</label>
+    <input id="minutes" type="number" min="1" placeholder="例：30">
+    <div class="quick-times">
+      <button type="button" onclick="setMinutes(15)">15分</button>
+      <button type="button" onclick="setMinutes(30)">30分</button>
+      <button type="button" onclick="setMinutes(60)">60分</button>
+    </div>
+    <label>その日の状態</label>
+    <select id="dayState">
+      <option value="通常">通常</option>
+      <option value="疲れている">疲れている</option>
+      <option value="忙しい">忙しい</option>
+      <option value="気分が乗らない">気分が乗らない</option>
+      <option value="余裕がある">余裕がある</option>
+    </select>
+    <label>満足度</label>
+    <select id="satisfaction">
+      <option value="5">5：とても満足</option>
+      <option value="4">4：満足</option>
+      <option value="3" selected>3：普通</option>
+      <option value="2">2：少し不満</option>
+      <option value="1">1：不満</option>
+    </select>
+    <label>メモ（任意）</label>
+    <textarea id="memo" placeholder="どんなことをした？"></textarea>
+    <button class="action" onclick="addRecord()">記録する</button>
+  </div>
+
+  <div class="panel">
+    <h3>自分の項目をカスタマイズ</h3>
+    <p class="muted">生活に合わせて好きな項目を追加できる。</p>
+    <input id="newCategory" placeholder="例：野球観戦、睡眠">
+    <button class="secondary" onclick="addCategory()">項目を追加</button>
+    <div id="categoryList"></div>
+  </div>
+</section>
+
+<!-- IDEAS -->
+<section id="ideas" class="hidden">
+  <div class="panel">
+    <h2>生活改善アイデア</h2>
+    <p class="muted">気になる方法を選んで、自分の生活に取り入れてみよう。</p>
+    <div id="ideaList"></div>
+  </div>
+  <div class="panel">
+    <h3>今の記録からの提案</h3>
+    <p class="muted">記録された時間や満足度をもとに、試せそうな工夫を表示します。</p>
+    <div id="suggestions"></div>
+  </div>
+  <div class="panel">
+    <h3>自分のアイデアを追加</h3>
+    <input id="ideaInput" placeholder="例：帰宅前に自習室を使う">
+    <button class="action" onclick="addIdea()">追加する</button>
+  </div>
+</section>
+
+<!-- MY STYLE -->
+<section id="style" class="hidden">
+  <div class="panel">
+    <h2>MY STYLE</h2>
+    <p class="muted">自分だけの生活スタイルをつくろう。</p>
+    <label>スタイルの名前</label>
+    <input id="styleName" placeholder="例：部活がある日の過ごし方">
+    <label>取り入れる工夫・習慣</label>
+    <textarea id="styleText" placeholder="例：学校後は自習室、帰宅後は趣味の時間"></textarea>
+    <button class="action" onclick="addStyle()">スタイルを保存</button>
+  </div>
+  <div class="panel">
+    <h3>保存したスタイル</h3>
+    <div id="styleList"></div>
+  </div>
+  <div class="panel">
+    <h3>生活パターンを保存</h3>
+    <p class="muted">平日・休日・大会前など、場面ごとの過ごし方を登録できます。</p>
+    <label>パターン名</label>
+    <input id="patternName" placeholder="例：大会前の日">
+    <label>この日の特徴・過ごし方</label>
+    <textarea id="patternText" placeholder="例：部活後は早めに休み、勉強は短時間にする"></textarea>
+    <button class="action" onclick="addPattern()">パターンを保存</button>
+    <div id="patternList"></div>
+  </div>
+  <div class="panel">
+    <h3>工夫を組み合わせる</h3>
+    <p class="muted">登録したアイデアを複数選び、ひとつのセットとして保存できます。</p>
+    <div id="comboChoices"></div>
+    <label>セットの名前</label>
+    <input id="comboName" placeholder="例：部活後の回復セット">
+    <button class="action" onclick="addCombo()">選んだ工夫をセットにする</button>
+    <div id="comboList"></div>
+  </div>
+</section>
+
+<!-- SHARE -->
+<section id="share" class="hidden">
+  <div class="panel">
+    <h2>みんなのスタイルを参考にする</h2>
+    <p>友達が共有してくれた生活パターンや工夫のセットを取り込み、自分用に編集できます。</p>
+    <div class="tip"><b>共有できる内容</b><p>保存した生活スタイル・生活パターン・工夫の組み合わせ・アイデアです。日々の時間記録、満足度、メモ、日付などの個人記録は共有ファイルに含めません。</p></div>
+    <h3>自分のスタイルを共有する</h3>
+    <p class="muted">共有したい内容を確認してからファイルを書き出し、友達に送ってください。</p>
+    <button class="action" onclick="exportLifestyle()">共有ファイルを書き出す</button>
+  </div>
+  <div class="panel">
+    <h3>他の人のスタイルを取り込む</h3>
+    <p class="muted">友達から受け取ったMY BALANCE共有ファイル（.json）を選びます。</p>
+    <input id="importFile" type="file" accept=".json,application/json">
+    <button class="action" onclick="importLifestyle()">自分のアプリに取り込む</button>
+    <p class="muted">取り込んだ内容は自分のデータに追加されます。気に入った部分だけ使い、必要に応じて自分向けに変更してください。</p>
+  </div>
+  <div class="panel">
+    <h3>自分のデータを別の端末に移す</h3>
+    <p class="muted">こちらは自分用のバックアップです。日々の記録・満足度・振り返りも含まれるため、他人には送らないでください。</p>
+    <button class="secondary" onclick="exportBackup()">自分の全データを保存</button>
+    <label>自分のバックアップファイルを選択</label>
+    <input id="backupFile" type="file" accept=".json,application/json">
+    <button class="secondary" onclick="importBackup()">別の端末にデータを復元</button>
+  </div>
+  <div class="panel">
+    <h3>スマホにアプリとして追加する</h3>
+    <p>MY BALANCEはPWAに対応できます。公開用サイトに置くと、スマホのホーム画面に追加してアプリのように起動できます。</p>
+    <p class="muted">現在のファイルをスマホに送るだけでは、ホーム画面へのインストールや端末間のデータ同期はできません。公開用サイト（HTTPS）が必要です。</p>
+    <div class="item"><b>iPhone（Safari）</b><p>公開したMY BALANCEを開く → 共有ボタン →「ホーム画面に追加」</p></div>
+    <div class="item"><b>Android（Chrome）</b><p>公開したMY BALANCEを開く → 右上のメニュー →「アプリをインストール」または「ホーム画面に追加」</p></div>
+  </div>
+</section>
+
+<!-- EXPERIMENTS -->
+<section id="experiments" class="hidden">
+  <div class="panel">
+    <h2>改善方法を試す</h2>
+    <p class="muted">新しい工夫を一定期間試し、始める前と後の生活を比べます。</p>
+    <label>試す工夫</label>
+    <input id="trialName" placeholder="例：部活後に自習室で30分勉強する">
+    <label>開始日</label>
+    <input id="trialStart" type="date">
+    <label>終了日</label>
+    <input id="trialEnd" type="date">
+    <label>試す前の満足度（1〜5）</label>
+    <select id="trialBefore">
+      <option value="1">1</option><option value="2">2</option>
+      <option value="3" selected>3</option><option value="4">4</option><option value="5">5</option>
+    </select>
+    <label>試す前のメモ</label>
+    <textarea id="trialBeforeNote" placeholder="今の生活で気になっていること"></textarea>
+    <button class="action" onclick="addTrial()">お試しを登録</button>
+  </div>
+  <div class="panel">
+    <h3>登録したお試し</h3>
+    <div id="trialList"></div>
+  </div>
+  <div class="panel">
+    <h3>試した後の結果を記録</h3>
+    <label>対象のお試し</label>
+    <select id="trialSelect"></select>
+    <label>試した後の満足度（1〜5）</label>
+    <select id="trialAfter">
+      <option value="1">1</option><option value="2">2</option>
+      <option value="3" selected>3</option><option value="4">4</option><option value="5">5</option>
+    </select>
+    <label>試した後のメモ</label>
+    <textarea id="trialAfterNote" placeholder="変化したこと、続けやすさなど"></textarea>
+    <button class="action" onclick="finishTrial()">結果を保存</button>
+  </div>
+  <div class="panel">
+    <h3>取り入れる前・後の比較</h3>
+    <div id="trialCompare"></div>
+  </div>
+</section>
+
+<!-- REVIEW -->
+<section id="review" class="hidden">
+  <div class="panel">
+    <h2>生活を振り返る</h2>
+    <p class="muted">これまでの記録から生活の傾向を確認しよう。</p>
+    <div class="grid">
+      <div class="stat">
+        <div class="muted">総記録数</div>
+        <strong id="allCount">0</strong>
+      </div>
+      <div class="stat">
+        <div class="muted">平均満足度</div>
+        <strong id="average">-</strong>
+      </div>
+    </div>
+  </div>
+  <div class="panel">
+    <h3>分析する期間</h3>
+    <div class="period-tabs">
+      <button id="period7" class="active" onclick="setPeriod(7,this)">直近7日</button>
+      <button id="period30" onclick="setPeriod(30,this)">直近30日</button>
+      <button id="periodAll" onclick="setPeriod(0,this)">すべて</button>
+    </div>
+    <p class="muted" id="periodSummary">選んだ期間の記録を集計します。</p>
+  </div>
+  <div class="panel">
+    <h3>項目別の時間</h3>
+    <div id="chart"></div>
+  </div>
+  <div class="panel">
+    <h3>項目別の満足度</h3>
+    <div id="satisfactionChart"></div>
+  </div>
+  <div class="panel">
+    <h3>記録から見つけた傾向</h3>
+    <div id="insights"></div>
+  </div>
+  <div class="panel">
+    <h3>最近の記録</h3>
+    <div id="history"></div>
+  </div>
+  <div class="panel">
+    <h3>今日のひとこと・過去の振り返り</h3>
+    <div id="noteHistory"></div>
+  </div>
+</section>
+
+</main>
+
+<script>
+const defaults = ["勉強","部活","趣味","休息"];
+
+function load(key, fallback) {
+  try {
+    return JSON.parse(localStorage.getItem(key)) ?? fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+let categories = load("mb_categories", defaults);
+let records = load("mb_records", []);
+// 以前の記録にもIDを付け、個別に削除できるようにする
+records = records.map((r, i) => ({
+  ...r,
+  id: r.id || `legacy-${r.date || "record"}-${i}-${Date.now()}`,
+  state: r.state || "状態未設定"
+}));
+let ideas = load("mb_ideas", [
+  "自習室で勉強する",
+  "通学時間に単語を覚える",
+  "部活後に短い休憩を入れる",
+  "好きな音楽を聴く時間をつくる",
+  "SNSを見る時間を見直す",
+  "寝る前に明日の準備をする"
+]);
+let styles = load("mb_styles", []);
+let patterns = load("mb_patterns", []);
+let combos = load("mb_combos", []);
+let trials = load("mb_trials", []);
+let analysisPeriod = 7;
+
+function save() {
+  localStorage.setItem("mb_categories",JSON.stringify(categories));
+  localStorage.setItem("mb_records",JSON.stringify(records));
+  localStorage.setItem("mb_ideas",JSON.stringify(ideas));
+  localStorage.setItem("mb_styles",JSON.stringify(styles));
+  localStorage.setItem("mb_patterns",JSON.stringify(patterns));
+  localStorage.setItem("mb_combos",JSON.stringify(combos));
+  localStorage.setItem("mb_trials",JSON.stringify(trials));
+}
+
+function today() {
+  return new Date().toLocaleDateString("sv-SE");
+}
+
+function show(id,button) {
+  document.querySelectorAll("main section").forEach(s=>s.classList.add("hidden"));
+  document.getElementById(id).classList.remove("hidden");
+  document.querySelectorAll("nav button").forEach(b=>b.classList.remove("active"));
+  button.classList.add("active");
+  render();
+}
+
+function render() {
+  document.getElementById("today").textContent =
+    new Date().toLocaleDateString("ja-JP",{year:"numeric",month:"long",day:"numeric"});
+
+  const todayRecords = records.filter(r=>r.date===today());
+  document.getElementById("count").textContent=todayRecords.length;
+  document.getElementById("total").textContent=
+    todayRecords.reduce((a,r)=>a+r.minutes,0)+"分";
+
+  document.getElementById("todayList").innerHTML =
+    todayRecords.length ? todayRecords.map(recordHTML).join("") :
+    '<p class="muted">まだ記録がありません。</p>';
+
+  document.getElementById("category").innerHTML =
+    categories.map(c=>`<option>${escapeHTML(c)}</option>`).join("");
+
+  document.getElementById("categoryList").innerHTML =
+    categories.map((c,i)=>`
+      <div class="item row">
+        <span>${escapeHTML(c)}</span>
+        <button class="delete" onclick="removeCategory(${i})">削除</button>
+      </div>`).join("");
+
+  document.getElementById("ideaList").innerHTML =
+    ideas.map((v,i)=>`
+      <div class="item row">
+        <span>${escapeHTML(v)}</span>
+        <button class="secondary" onclick="useIdea(${i})">MY STYLEに追加</button>
+      </div>`).join("");
+  updateSuggestions();
+
+  document.getElementById("styleList").innerHTML =
+    styles.length ? styles.map((s,i)=>`
+      <div class="item">
+        <b>${escapeHTML(s.name)}</b>
+        <p>${escapeHTML(s.text)}</p>
+        <button class="delete" onclick="removeStyle(${i})">削除</button>
+      </div>`).join("") :
+    '<p class="muted">まだスタイルがありません。</p>';
+
+  document.getElementById("patternList").innerHTML = patterns.length
+    ? patterns.map((v,i)=>`<div class="item"><div class="row"><b>${escapeHTML(v.name)}</b><button class="delete" onclick="removePattern(${i})">削除</button></div><p>${escapeHTML(v.text)}</p></div>`).join("")
+    : '<p class="muted">生活パターンはまだありません。</p>';
+
+  document.getElementById("comboChoices").innerHTML = ideas.length
+    ? ideas.map((v,i)=>`<label class="item" style="display:block"><input type="checkbox" class="combo-check" value="${i}" style="width:auto;margin:0 8px 0 0">${escapeHTML(v)}</label>`).join("")
+    : '<p class="muted">先に「アイデア」で工夫を追加してください。</p>';
+  document.getElementById("comboList").innerHTML = combos.length
+    ? combos.map((v,i)=>`<div class="item"><div class="row"><b>${escapeHTML(v.name)}</b><button class="delete" onclick="removeCombo(${i})">削除</button></div><ul>${v.items.map(x=>`<li>${escapeHTML(x)}</li>`).join("")}</ul></div>`).join("")
+    : '<p class="muted">工夫のセットはまだありません。</p>';
+
+  renderTrials();
+
+  document.getElementById("allCount").textContent=records.length;
+  const avg=records.length ?
+    records.reduce((a,r)=>a+r.satisfaction,0)/records.length : 0;
+  document.getElementById("average").textContent=
+    records.length ? avg.toFixed(1)+"/5" : "-";
+
+  updateAnalysis();
+
+  document.getElementById("chart").innerHTML=categories.map(c=>{
+    const mins=records.filter(r=>r.category===c)
+      .reduce((a,r)=>a+r.minutes,0);
+    const max=Math.max(1,...categories.map(cat=>
+      records.filter(r=>r.category===cat)
+      .reduce((a,r)=>a+r.minutes,0)));
+    return `<div class="item">
+      <div class="row">
+        <b>${escapeHTML(c)}</b><span>${mins}分</span>
+      </div>
+      <div class="bar"><div class="fill" style="width:${mins/max*100}%"></div></div>
+    </div>`;
+  }).join("");
+
+  document.getElementById("history").innerHTML =
+    records.slice().reverse().slice(0,20).map(recordHTML).join("") ||
+    '<p class="muted">記録はまだありません。</p>';
+
+  const notes = load("mb_notes", {});
+  document.getElementById("dailyNote").value = notes[today()] || "";
+  const noteEntries = Object.entries(notes)
+    .filter(([date, note]) => String(note).trim())
+    .sort((a, b) => b[0].localeCompare(a[0]));
+  const noteHistory = document.getElementById("noteHistory");
+  if (noteHistory) {
+    noteHistory.innerHTML = noteEntries.length
+      ? noteEntries.map(([date, note]) =>
+          `<div class="item"><b>${escapeHTML(date)}</b><p>${escapeHTML(note).replace(/\\n/g, "<br>")}</p></div>`
+        ).join("")
+      : '<p class="muted">振り返りはまだありません。</p>';
+  }
+}
+
+function escapeHTML(s) {
+  return String(s).replace(/[&<>"']/g,c=>({
+    "&":"&amp;","<":"&lt;",">":"&gt;",
+    '"':"&quot;","'":"&#39;"
+  })[c]);
+}
+
+function recordHTML(r) {
+  return `<div class="item">
+    <div class="row">
+      <b>${escapeHTML(r.category)}</b>
+      <span>${r.minutes}分</span>
+    </div>
+    <div class="muted">${r.date} ・ ${escapeHTML(r.state || "状態未設定")} ・ 満足度 ${r.satisfaction}/5</div>
+    ${r.memo ? `<p>${escapeHTML(r.memo)}</p>`:""}
+    <button class="delete" onclick="deleteRecord('${String(r.id).replace(/'/g, "\\'")}')">この記録を削除</button>
+  </div>`;
+}
+
+function deleteRecord(id) {
+  if (!confirm("この記録を削除しますか？")) return;
+  records = records.filter(r => String(r.id) !== String(id));
+  save();
+  render();
+}
+
+function setMinutes(value) {
+  document.getElementById("minutes").value = value;
+}
+
+function setPeriod(days, button) {
+  analysisPeriod = days;
+  document.querySelectorAll(".period-tabs button").forEach(b => b.classList.remove("active"));
+  button.classList.add("active");
+  updateAnalysis();
+}
+
+function getPeriodRecords() {
+  if (!analysisPeriod) return records.slice();
+  const todayDate = new Date();
+  const start = new Date(todayDate);
+  start.setDate(start.getDate() - (analysisPeriod - 1));
+  const startKey = start.toLocaleDateString("sv-SE");
+  return records.filter(r => r.date >= startKey && r.date <= today());
+}
+
+function updateAnalysis() {
+  const data = getPeriodRecords();
+  const label = analysisPeriod ? `直近${analysisPeriod}日` : "全期間";
+  const totalMinutes = data.reduce((sum, r) => sum + Number(r.minutes || 0), 0);
+  document.getElementById("periodSummary").textContent =
+    `${label}：${data.length}件の記録・合計${totalMinutes}分`;
+
+  const timeHtml = categories.map(category => {
+    const mins = data.filter(r => r.category === category)
+      .reduce((sum, r) => sum + Number(r.minutes || 0), 0);
+    const pct = totalMinutes ? Math.round(mins / totalMinutes * 100) : 0;
+    return `<div class="analysis-row">
+      <div class="row"><b>${escapeHTML(category)}</b><span>${mins}分（${pct}%）</span></div>
+      <div class="analysis-track"><div class="analysis-fill" style="width:${pct}%"></div></div>
+    </div>`;
+  }).join("");
+  document.getElementById("chart").innerHTML = timeHtml ||
+    '<p class="muted">項目がありません。</p>';
+
+  const satisfactionHtml = categories.map(category => {
+    const group = data.filter(r => r.category === category);
+    if (!group.length) return "";
+    const avg = group.reduce((sum, r) => sum + Number(r.satisfaction || 0), 0) / group.length;
+    const pct = avg / 5 * 100;
+    return `<div class="analysis-row">
+      <div class="row"><b>${escapeHTML(category)}</b><span>${avg.toFixed(1)}/5（${group.length}件）</span></div>
+      <div class="analysis-track"><div class="analysis-fill" style="width:${pct}%"></div></div>
+    </div>`;
+  }).join("");
+  document.getElementById("satisfactionChart").innerHTML = satisfactionHtml ||
+    '<p class="muted">満足度の記録がまだありません。</p>';
+
+  const insights = [];
+  if (data.length) {
+    const ranked = categories.map(category => {
+      const group = data.filter(r => r.category === category);
+      return {
+        category,
+        minutes: group.reduce((sum, r) => sum + Number(r.minutes || 0), 0),
+        avg: group.length ? group.reduce((sum, r) => sum + Number(r.satisfaction || 0), 0) / group.length : null,
+        count: group.length
+      };
+    }).filter(x => x.count);
+    const longest = ranked.slice().sort((a,b) => b.minutes-a.minutes)[0];
+    if (longest) insights.push(`最も時間を使った項目は「${escapeHTML(longest.category)}」で、合計${longest.minutes}分です。`);
+    const low = ranked.filter(x => x.count >= 2).sort((a,b) => a.avg-b.avg)[0];
+    if (low && low.avg <= 3) insights.push(`「${escapeHTML(low.category)}」の満足度は平均${low.avg.toFixed(1)}/5です。やり方や取り組むタイミングを少し変えて、違いを比べてみる余地がありそうです。`);
+    const high = ranked.filter(x => x.count >= 2).sort((a,b) => b.avg-a.avg)[0];
+    if (high && high.avg >= 4) insights.push(`「${escapeHTML(high.category)}」は満足度が平均${high.avg.toFixed(1)}/5です。満足につながった条件をメモしておくと、ほかの日にも活かせます。`);
+  }
+  const stateCounts = {};
+  data.forEach(r => { const s = r.state || "状態未設定"; stateCounts[s] = (stateCounts[s] || 0) + 1; });
+  const stateText = Object.entries(stateCounts).map(([s,n]) => `${escapeHTML(s)}：${n}件`).join(" / ");
+  if (stateText) insights.push(`記録した日の状態：${stateText}`);
+  document.getElementById("insights").innerHTML = insights.length
+    ? insights.map(t => `<div class="tip">${t}</div>`).join("")
+    : '<p class="muted">傾向を表示するには、同じ項目を複数回記録してみてください。ここに表示されるのは入力された記録からの簡単な集計です。</p>';
+}
+
+function updateSuggestions() {
+  const recent = getPeriodRecords();
+  const groups = categories.map(category => {
+    const list = recent.filter(r => r.category === category);
+    return {
+      category,
+      count: list.length,
+      avg: list.length ? list.reduce((s,r) => s + Number(r.satisfaction || 0), 0) / list.length : 0,
+      mins: list.reduce((s,r) => s + Number(r.minutes || 0), 0)
+    };
+  });
+  const tips = [];
+  const tiredCount = recent.filter(r => r.state === "疲れている").length;
+  const busyCount = recent.filter(r => r.state === "忙しい").length;
+  if (tiredCount) tips.push({
+    title: "疲れている日の過ごし方を見直す",
+    body: `この期間に「疲れている」と記録した日が${tiredCount}件あります。疲れている日は、短い休憩や負担の少ない作業を選ぶ方法を試してみましょう。`
+  });
+  if (busyCount) tips.push({
+    title: "忙しい日の小さな工夫を考える",
+    body: `この期間に「忙しい」と記録した日が${busyCount}件あります。忙しい日は、通学時間など既にある時間を使う方法や、やることを絞る方法が候補になります。`
+  });
+  const low = groups.filter(g => g.count >= 2 && g.avg <= 3)
+    .sort((a,b) => a.avg-b.avg)[0];
+  if (low) tips.push({
+    title: `「${low.category}」の取り組み方を小さく変える`,
+    body: `記録上の満足度は平均${low.avg.toFixed(1)}/5。時間を短く区切る、始める時間を変えるなど、ひとつだけ条件を変えて比べてみましょう。`
+  });
+  const highTime = groups.filter(g => g.mins > 0).sort((a,b) => b.mins-a.mins)[0];
+  if (highTime) tips.push({
+    title: `「${highTime.category}」の前後の過ごし方を記録する`,
+    body: `この期間は「${highTime.category}」に${highTime.mins}分使っています。その前後に休憩や趣味の時間を確保できているか確認してみましょう。`
+  });
+  if (recent.length < 3) tips.push({
+    title: "まずは数日分の記録を集める",
+    body: "記録が増えると、自分の生活の傾向に合わせた提案が表示されやすくなります。無理に毎回入力せず、気づいた範囲で記録してみましょう。"
+  });
+  const container = document.getElementById("suggestions");
+  if (!container) return;
+  container.innerHTML = tips.length
+    ? tips.map(t => `<div class="tip"><b>${escapeHTML(t.title)}</b><p>${escapeHTML(t.body)}</p></div>`).join("")
+    : '<p class="muted">今の記録からは特定の提案はありません。記録を続けると、ここに試せそうな工夫が表示されます。</p>';
+}
+
+function addPattern() {
+  const name = document.getElementById("patternName").value.trim();
+  const text = document.getElementById("patternText").value.trim();
+  if (!name || !text) { alert("パターン名と内容を入力してください。"); return; }
+  patterns.push({name, text});
+  document.getElementById("patternName").value = "";
+  document.getElementById("patternText").value = "";
+  save(); render();
+}
+function removePattern(i) {
+  if (!confirm("この生活パターンを削除しますか？")) return;
+  patterns.splice(i,1); save(); render();
+}
+function addCombo() {
+  const selected = [...document.querySelectorAll(".combo-check:checked")]
+    .map(el => ideas[Number(el.value)]).filter(Boolean);
+  const name = document.getElementById("comboName").value.trim();
+  if (!name || !selected.length) { alert("セット名と工夫を1つ以上選んでください。"); return; }
+  combos.push({name, items:selected});
+  document.getElementById("comboName").value = "";
+  save(); render();
+}
+function removeCombo(i) {
+  if (!confirm("この工夫セットを削除しますか？")) return;
+  combos.splice(i,1); save(); render();
+}
+function addTrial() {
+  const name = document.getElementById("trialName").value.trim();
+  const start = document.getElementById("trialStart").value;
+  const end = document.getElementById("trialEnd").value;
+  if (!name || !start || !end || end < start) {
+    alert("工夫の内容と、正しい開始日・終了日を入力してください。"); return;
+  }
+  trials.push({
+    id:`trial-${Date.now()}`, name, start, end,
+    before:Number(document.getElementById("trialBefore").value),
+    beforeNote:document.getElementById("trialBeforeNote").value.trim(),
+    after:null, afterNote:""
+  });
+  document.getElementById("trialName").value = "";
+  document.getElementById("trialStart").value = "";
+  document.getElementById("trialEnd").value = "";
+  document.getElementById("trialBeforeNote").value = "";
+  save(); render();
+}
+function renderTrials() {
+  const list = document.getElementById("trialList");
+  if (!list) return;
+  list.innerHTML = trials.length ? trials.map((t,i)=>`
+    <div class="item">
+      <div class="row"><b>${escapeHTML(t.name)}</b><button class="delete" onclick="removeTrial(${i})">削除</button></div>
+      <div class="muted">${t.start} 〜 ${t.end}</div>
+      <p>試す前：満足度 ${t.before}/5</p>
+      ${t.after !== null ? `<p>試した後：満足度 ${t.after}/5</p><p>${escapeHTML(t.afterNote)}</p>` : '<p class="muted">結果はまだ記録されていません。</p>'}
+    </div>`).join("") : '<p class="muted">お試しはまだ登録されていません。</p>';
+  const select = document.getElementById("trialSelect");
+  select.innerHTML = trials.filter(t=>t.after===null)
+    .map(t=>`<option value="${escapeHTML(t.id)}">${escapeHTML(t.name)}</option>`).join("");
+  if (!select.options.length) select.innerHTML = '<option value="">結果を記録できるお試しはありません</option>';
+  const completed = trials.filter(t=>t.after!==null);
+  document.getElementById("trialCompare").innerHTML = completed.length
+    ? completed.map(t=>{
+        const diff = t.after - t.before;
+        const result = diff > 0 ? `+${diff}` : `${diff}`;
+        return `<div class="item"><b>${escapeHTML(t.name)}</b><p>試す前：${t.before}/5　→　試した後：${t.after}/5</p><p>満足度の変化：${result}</p><p>${escapeHTML(t.beforeNote || "試す前のメモなし")}</p><p>${escapeHTML(t.afterNote || "")}</p></div>`;
+      }).join("")
+    : '<p class="muted">お試しの結果を記録すると、前後の満足度を比較できます。</p>';
+}
+function finishTrial() {
+  const id = document.getElementById("trialSelect").value;
+  const trial = trials.find(t=>t.id===id);
+  if (!trial) { alert("結果を記録するお試しを選んでください。"); return; }
+  trial.after = Number(document.getElementById("trialAfter").value);
+  trial.afterNote = document.getElementById("trialAfterNote").value.trim();
+  document.getElementById("trialAfterNote").value = "";
+  save(); render();
+}
+function removeTrial(i) {
+  if (!confirm("このお試しを削除しますか？")) return;
+  trials.splice(i,1); save(); render();
+}
+
+function addRecord() {
+  const minutes=Number(document.getElementById("minutes").value);
+  if(!Number.isInteger(minutes)||minutes<=0) {
+    alert("時間を正しく入力してください。");
+    return;
+  }
+  records.push({
+    id: `record-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    date:today(),
+    category:document.getElementById("category").value,
+    minutes,
+    satisfaction:Number(document.getElementById("satisfaction").value),
+    state:document.getElementById("dayState").value,
+    memo:document.getElementById("memo").value
+  });
+  save();
+  document.getElementById("minutes").value="";
+  document.getElementById("memo").value="";
+  render();
+  alert("記録しました！");
+}
+
+function addCategory() {
+  const v=document.getElementById("newCategory").value.trim();
+  if(!v || categories.includes(v)) return;
+  categories.push(v);
+  document.getElementById("newCategory").value="";
+  save(); render();
+}
+
+function removeCategory(i) {
+  if(!confirm("この項目を削除しますか？")) return;
+  categories.splice(i,1);
+  save(); render();
+}
+
+function addIdea() {
+  const v=document.getElementById("ideaInput").value.trim();
+  if(!v) return;
+  ideas.push(v);
+  document.getElementById("ideaInput").value="";
+  save(); render();
+}
+
+function useIdea(i) {
+  document.getElementById("styleText").value +=
+    (document.getElementById("styleText").value ? "\n":"")+ideas[i];
+  showTab("style");
+}
+
+function showTab(id) {
+  document.querySelectorAll("nav button").forEach(b=>{
+    b.classList.toggle("active",
+      b.textContent==="MY STYLE" && id==="style");
+  });
+  document.querySelectorAll("main section").forEach(s=>
+    s.classList.toggle("hidden",s.id!==id));
+  render();
+}
+
+function addStyle() {
+  const name=document.getElementById("styleName").value.trim();
+  const text=document.getElementById("styleText").value.trim();
+  if(!name || !text) {
+    alert("名前と内容を入力してください。");
+    return;
+  }
+  styles.push({name,text});
+  document.getElementById("styleName").value="";
+  document.getElementById("styleText").value="";
+  save(); render();
+}
+
+function removeStyle(i) {
+  styles.splice(i,1);
+  save(); render();
+}
+
+function exportBackup() {
+  const keys = ["mb_categories","mb_records","mb_ideas","mb_styles","mb_patterns","mb_combos","mb_trials","mb_notes"];
+  const data = {};
+  keys.forEach(key => data[key] = load(key, key === "mb_notes" ? {} : []));
+  const blob = new Blob([JSON.stringify({format:"MY_BALANCE_BACKUP",version:1,data},null,2)],{type:"application/json"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a"); a.href=url; a.download="MY_BALANCE_自分用バックアップ.json";
+  document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+  alert("バックアップを保存しました。このファイルには個人記録が含まれます。他人に送らないでください。");
+}
+function importBackup() {
+  const file = document.getElementById("backupFile").files[0];
+  if (!file) { alert("自分のバックアップファイルを選んでください。"); return; }
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const backup = JSON.parse(reader.result);
+      if (!backup || backup.format !== "MY_BALANCE_BACKUP" || backup.version !== 1 || !backup.data) throw new Error("invalid");
+      if (!confirm("この端末のMY BALANCEデータを、バックアップの内容で置き換えます。今のデータは上書きされます。先に必要なバックアップを保存しましたか？")) return;
+      const keys = ["mb_categories","mb_records","mb_ideas","mb_styles","mb_patterns","mb_combos","mb_trials","mb_notes"];
+      keys.forEach(key => { if (Object.prototype.hasOwnProperty.call(backup.data,key)) localStorage.setItem(key,JSON.stringify(backup.data[key])); });
+      categories=load("mb_categories",defaults); records=load("mb_records",[]); ideas=load("mb_ideas",[]);
+      styles=load("mb_styles",[]); patterns=load("mb_patterns",[]); combos=load("mb_combos",[]); trials=load("mb_trials",[]);
+      document.getElementById("backupFile").value=""; render();
+      alert("バックアップから復元しました。");
+    } catch(e) { alert("バックアップを読み込めませんでした。正しいファイルか確認してください。"); }
+  };
+  reader.readAsText(file);
+}
+
+function exportLifestyle() {
+  const payload = {
+    format: "MY_BALANCE_SHARE",
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    ideas,
+    styles,
+    patterns,
+    combos
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], {type:"application/json"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "MY_BALANCE_共有スタイル.json";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+  alert("共有ファイルを書き出しました。送る前に、含まれる内容を確認してください。");
+}
+
+function importLifestyle() {
+  const file = document.getElementById("importFile").files[0];
+  if (!file) { alert("受け取った共有ファイルを選んでください。"); return; }
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const data = JSON.parse(reader.result);
+      if (!data || data.format !== "MY_BALANCE_SHARE" || data.version !== 1) {
+        throw new Error("このアプリの共有ファイルではありません。");
+      }
+      const incomingIdeas = Array.isArray(data.ideas) ? data.ideas.filter(x => typeof x === "string" && x.trim()).slice(0,100) : [];
+      const incomingStyles = Array.isArray(data.styles) ? data.styles.filter(x => x && typeof x.name === "string" && typeof x.text === "string").slice(0,100) : [];
+      const incomingPatterns = Array.isArray(data.patterns) ? data.patterns.filter(x => x && typeof x.name === "string" && typeof x.text === "string").slice(0,100) : [];
+      const incomingCombos = Array.isArray(data.combos) ? data.combos.filter(x => x && typeof x.name === "string" && Array.isArray(x.items)).slice(0,100) : [];
+      const total = incomingIdeas.length + incomingStyles.length + incomingPatterns.length + incomingCombos.length;
+      if (!total) { alert("取り込めるスタイルが見つかりませんでした。"); return; }
+      if (!confirm(`アイデア${incomingIdeas.length}件、スタイル${incomingStyles.length}件、生活パターン${incomingPatterns.length}件、工夫セット${incomingCombos.length}件を追加します。よろしいですか？`)) return;
+      ideas = [...ideas, ...incomingIdeas.filter(x => !ideas.includes(x))];
+      styles = [...styles, ...incomingStyles];
+      patterns = [...patterns, ...incomingPatterns];
+      combos = [...combos, ...incomingCombos.map(x => ({name:x.name, items:x.items.filter(v => typeof v === "string").slice(0,30)}))];
+      save(); render();
+      document.getElementById("importFile").value = "";
+      alert("取り込みました。MY STYLEなどで内容を確認できます。");
+    } catch (e) {
+      alert("ファイルを読み込めませんでした。正しい共有ファイルか確認してください。");
+    }
+  };
+  reader.readAsText(file);
+}
+
+function saveNote(showMessage = true) {
+  const notes = load("mb_notes", {});
+  notes[today()] = document.getElementById("dailyNote").value;
+  localStorage.setItem("mb_notes", JSON.stringify(notes));
+  const status = document.getElementById("noteStatus");
+  if (status) {
+    status.textContent = "自動保存済み";
+  }
+  const noteHistory = document.getElementById("noteHistory");
+  if (noteHistory) {
+    const entries = Object.entries(notes)
+      .filter(([date, note]) => String(note).trim())
+      .sort((a, b) => b[0].localeCompare(a[0]));
+    noteHistory.innerHTML = entries.length
+      ? entries.map(([date, note]) =>
+          `<div class="item"><b>${escapeHTML(date)}</b><p>${escapeHTML(note).replace(/\\n/g, "<br>")}</p></div>`
+        ).join("")
+      : '<p class="muted">振り返りはまだありません。</p>';
+  }
+  if (showMessage) {
+    alert("今日の振り返りを保存しました！");
+  }
+}
+
+save();
+render();
+if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+  window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
+}
+</script>
+</body>
+</html>

@@ -1,14 +1,4 @@
 
-
-
-
-
-
-
-
-
-
-
 <!DOCTYPE html>
 <html lang="ja">
 <head>
@@ -17,7 +7,7 @@
 <meta name="theme-color" content="#526d9d">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-<title>HapiMo</title>
+<title>HapiOn!</title>
 <style>
 * { box-sizing: border-box; }
 body {
@@ -167,7 +157,7 @@ button.delete {
 <body>
 
 <header>
-  <h1>HapiMo</h1>
+  <h1>HapiOn!</h1>
   <p>自分に合ったモードを見つけて、毎日をもっと楽しく。</p>
 </header>
 
@@ -237,7 +227,7 @@ button.delete {
     <h2>目標をつなげる</h2>
     <p class="muted">大きな目標を小さな行動につなげます。途中で変更・休止しても大丈夫。</p>
     <label>目標の期間</label>
-    <select id="goalLevel">
+    <select id="goalLevel" onchange="renderGoals()">
       <option value="長期">長期目標（半年〜1年）</option>
       <option value="中期">中期目標（1〜3か月）</option>
       <option value="短期">短期目標（今週・今日）</option>
@@ -404,7 +394,7 @@ button.delete {
   </div>
   <div class="panel">
     <h3>他の人のスタイルを取り込む</h3>
-    <p class="muted">友達から受け取ったHapiMo共有ファイル（.json）を選びます。</p>
+    <p class="muted">友達から受け取ったHapiOn!共有ファイル（.json）を選びます。</p>
     <input id="importFile" type="file" accept=".json,application/json">
     <button class="action" onclick="importLifestyle()">自分のアプリに取り込む</button>
     <p class="muted">取り込んだ内容は自分のデータに追加されます。気に入った部分だけ使い、必要に応じて自分向けに変更してください。</p>
@@ -419,10 +409,10 @@ button.delete {
   </div>
   <div class="panel">
     <h3>スマホにアプリとして追加する</h3>
-    <p>HapiMoはPWAに対応しています。公開用サイトに置くと、スマホのホーム画面に追加してアプリのように起動できます。</p>
+    <p>HapiOn!はPWAに対応しています。公開用サイトに置くと、スマホのホーム画面に追加してアプリのように起動できます。</p>
     <p class="muted">現在のファイルをスマホに送るだけでは、ホーム画面へのインストールや端末間のデータ同期はできません。公開用サイト（HTTPS）が必要です。</p>
-    <div class="item"><b>iPhone（Safari）</b><p>公開したHapiMoを開く → 共有ボタン →「ホーム画面に追加」</p></div>
-    <div class="item"><b>Android（Chrome）</b><p>公開したHapiMoを開く → 右上のメニュー →「アプリをインストール」または「ホーム画面に追加」</p></div>
+    <div class="item"><b>iPhone（Safari）</b><p>公開したHapiOn!を開く → 共有ボタン →「ホーム画面に追加」</p></div>
+    <div class="item"><b>Android（Chrome）</b><p>公開したHapiOn!を開く → 右上のメニュー →「アプリをインストール」または「ホーム画面に追加」</p></div>
   </div>
 </section>
 
@@ -576,6 +566,10 @@ function show(id,button) {
 }
 
 function render() {
+  renderGoals();
+  renderHomeGoals();
+  renderSenseIdeas();
+
   document.getElementById("today").textContent =
     new Date().toLocaleDateString("ja-JP",{year:"numeric",month:"long",day:"numeric"});
 
@@ -837,10 +831,13 @@ function renderGoals() {
   const parent = document.getElementById("goalParent");
   if (!parent) return;
   const current = parent.value;
+  const level = document.getElementById("goalLevel").value;
+  const allowedLevel = level === "中期" ? "長期" :
+                       level === "短期" ? "中期" : null;
   parent.innerHTML = '<option value="">関連付けない</option>' + goals
-    .filter(g => !g.done)
+    .filter(g => !g.done && allowedLevel && g.level === allowedLevel)
     .map(g => `<option value="${escapeHTML(g.id)}">${escapeHTML(g.level)}：${escapeHTML(g.title)}</option>`).join("");
-  if (goals.some(g => g.id === current)) parent.value = current;
+  if ([...parent.options].some(option => option.value === current)) parent.value = current;
   const order = { "長期":0, "中期":1, "短期":2 };
   const sorted = goals.slice().sort((a,b) => order[a.level]-order[b.level]);
   const list = document.getElementById("goalList");
@@ -1202,9 +1199,3 @@ if ("serviceWorker" in navigator && (location.protocol === "https:" || location.
 </script>
 </body>
 </html>
-Draggable item chatgpt:conversation:6b07c83d-a400-83ee-890f-259d024301ad was dropped over droppable area sidebar-thread-container:chats
-
-
-
-
-Still generating
